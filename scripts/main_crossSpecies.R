@@ -33,6 +33,7 @@ if(!dir.exists(RdataDir)) dir.create(RdataDir)
 
 mem_used()
 
+
 ########################################################
 ########################################################
 # Section I: prepare the scRNA-seq for each species
@@ -98,7 +99,7 @@ rm(ax)
 ##########################################
 ## neonatal scRNA-seq data after batch correction
 ##########################################
-nm = readRDS(file = paste0('../data/data_examples/ref_scRNAseq_neonatalMice_clean.v1.2.rds'))
+nm = readRDS(file = paste0('../data/data_examples/ref_scRNAseq_neonatalMice_clean.v1.rds'))
 
 head(rownames(nm))
 
@@ -120,6 +121,17 @@ ggsave(paste0(resDir, '/scRNAseq_dataSource_neonatalMice.pdf'),
 saveRDS(nm, file = paste0(RdataDir, 'nm_scRNAseq_8batchCorrected.rds'))
 
 rm(nm)
+
+
+p1 = DimPlot(nm, label = FALSE, repel = TRUE, group.by = 'condition', raster=FALSE)
+p2 = DimPlot(nm, label = TRUE, repel = TRUE, group.by = 'celltype', raster=FALSE)
+p3 = FeaturePlot(nm, features = c('Axl', 'Gas6'), slot = "data")
+
+(p1 + p2)/p3
+
+ggsave(filename = paste0('/groups/tanaka/Collaborations/Jingkui-Elad/Plots4manuscripts/revision_1/', 
+                         'neonatalMouse_allCellTypes_Axl_Gas6.pdf'), width = 12, height = 10)
+
 
 ##########################################
 # import the neonatal mouse data before batch correction
@@ -207,8 +219,6 @@ p3 = FeaturePlot(aa, features = c('Axl'))
 ggsave(filename = paste0('/groups/tanaka/Collaborations/Jingkui-Elad/Plots4manuscripts/revision_1/', 
                          'neonatalMice_CM_Cui2020_Axl_P8.pdf'), 
        width = 14, height = 6)
-
-
 
 
 
@@ -326,10 +336,6 @@ p3 = FeaturePlot(aa, features = c('Axl'))
 ggsave(filename = paste0('/groups/tanaka/Collaborations/Jingkui-Elad/Plots4manuscripts/revision_1/', 
                          'adultMice_Ren2020_CM_Axl.pdf'), 
        width = 12, height = 10)
-
-
-
-
 
 
 ########################################################

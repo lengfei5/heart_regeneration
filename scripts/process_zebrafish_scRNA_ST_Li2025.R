@@ -96,10 +96,23 @@ p1 + p2
 ggsave(filename = paste0(resDir, 'zebrafish_Li2025_umap_condition_annotation.pdf'), 
        width = 20, height = 8)
 
+
+p1 = DimPlot(aa, label = FALSE, repel = TRUE, group.by = 'condition', raster=FALSE)
+p2 = DimPlot(aa, label = FALSE, repel = TRUE, group.by = 'annotation', raster=FALSE)
+p3 = FeaturePlot(aa, features = c('AXL', 'gas6'))
+
+(p1 + p2)/p3
+
+ggsave(filename = paste0('/groups/tanaka/Collaborations/Jingkui-Elad/Plots4manuscripts/revision_1/', 
+                         'zebrafish_Li2025_allCellTypes_Axl_Gas6.pdf'), width = 12, height = 10)
+
+
 saveRDS(aa, file = paste0(RdataDir, 'zebrafish_Li2025_scRNAseq_regeneration_all.rds'))
 
 
 ## select only the CMs and plot AXLs
+aa = readRDS(file = paste0(RdataDir, 'zebrafish_Li2025_scRNAseq_regeneration_all.rds'))
+
 aa = subset(aa, cells = colnames(aa)[which(aa$celltypes == 'CMs')])
 
 aa <- NormalizeData(aa, normalization.method = "LogNormalize", scale.factor = 10000)

@@ -234,13 +234,3 @@ ggsave(filename = paste0('/groups/tanaka/Collaborations/Jingkui-Elad/Plots4manus
                          'adultMice_Yamada2022_CM_Axl.pdf'), 
        width = 12, height = 10)
 
-
-
-# cluster0_marker <- FindMarkers(CM, ident.1 = 0, only.pos = TRUE, logfc.threshold = 0.25) %>% 
-#   dplyr::filter(p_val_adj < 0.05)
-# cluster1_marker <- FindMarkers(CM, ident.1 = 1, only.pos = TRUE, logfc.threshold = 0.25) %>% 
-#   dplyr::filter(p_val_adj < 0.05)
-# cluster2_marker <- FindMarkers(CM, ident.1 = 2, only.pos = TRUE, logfc.threshold = 0.25) %>% 
-#   dplyr::filter(p_val_adj < 0.05)
-
-
