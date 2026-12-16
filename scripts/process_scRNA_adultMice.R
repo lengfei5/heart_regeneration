@@ -1434,7 +1434,7 @@ ggsave(paste0(outDir, '/Forte2020_Ren2020_Integration_celltypes_Axl_v2.pdf'),
 #  
 ########################################################
 ########################################################
-Test_dataIntegration_fastMNN = FALSE
+Test_dataIntegration = FALSE
 
 if(Test_dataIntegration_fastMNN){
   
@@ -1504,3 +1504,81 @@ if(Test_dataIntegration_fastMNN){
   
 }
 
+
+
+
+########################################################
+########################################################
+# Section VI: test data integration for nonCM in Forte2020 and CM in Yamada2022
+#  
+########################################################
+########################################################
+Test_dataIntegration = FALSE
+
+if(Test_dataIntegration_fastMNN){
+  
+  outDir = paste0(resDir, '/noCM.Forte2020_CM.Ren2020_merged_fastMNN/')
+  if(!dir.exists(outDir)) dir.create(outDir)
+  
+  
+  aa = readRDS(file = paste0(RdataDir, 'Forte2020_logNormalize_allgenes_majorCellTypes_subtypes.rds'))
+  cms = readRDS(file =  paste0(RdataDir, 
+                               'Seurat.obj_adultMiceHeart_week0.week2_Ren2020_seuratNormalization_umap_subtypes.rds'))
+  
+  aa$dataset = 'Forte2020'
+  cms$dataset = 'Ren2020'
+  #aa$annot.ref = aa$my_annot
+  #cms$annot.ref = cms$CellType
+  features.common = intersect(rownames(aa), rownames(cms))
+  
+  refs.merged = merge(aa, y = cms, add.cell.ids = c("Forte2020", "Ren2020"), project = "adultHeart")
+  
+  refs.merged$dataset = factor(refs.merged$dataset, levels = c('Forte2020', 'Ren2020'))
+  
+  
+  source('functions_dataIntegration.R')
+  ref.combined = IntegrateData_runFastMNN(refs.merged, group.by = 'dataset',
+                                          merge.order = list(1, 2),
+                                          correct.all = TRUE)
+  
+  DimPlot(ref.combined, group.by = 'celltype', label = TRUE, repel = TRUE, raster=FALSE)
+  
+  DefaultAssay(ref.combined) <- "mnn.reconstructed"
+  
+  #xx = DietSeurat(ref.combined, counts = TRUE, data = TRUE, scale.data = FALSE, assays = 'mnn.reconstructed')
+  #xx@assays$mnn.reconstructed@counts = ref.combined@assays$RNA@counts
+  
+  saveRDS(ref.combined, 
+          file = paste0(outDir, 
+                        'Seurat.obj_adultMiceHeart_Forte2020_Ren2020_refCombined_fastMNN_v1.rds'))
+  
+  
+  # Run the standard workflow for visualization and clustering
+  ref.combined = readRDS(file = paste0(outDir, 
+                                       'Seurat.obj_adultMiceHeart_Forte2020_Ren2020_refCombined_fastMNN_v1.rds'))
+  
+  ref.combined <- RunUMAP(ref.combined, reduction = "mnn", dims = 1:30,
+                          n.neighbors = 50, min.dist = 0.05)
+  
+  DimPlot(ref.combined, group.by = 'celltype', label = TRUE, repel = TRUE, raster=FALSE)
+  
+  ref.combined <- FindNeighbors(ref.combined, reduction = "mnn", dims = 1:20)
+  ref.combined <- FindClusters(ref.combined, resolution = 0.2)
+  
+  #ref.combined <- RunUMAP(ref.combined, reduction = "pca", dims = 1:30, n.neighbors = 50, min.dist = 0.05) 
+  DimPlot(ref.combined, reduction = "umap")
+  
+  kk = which(ref.combined$dataset == 'Ren2020' & ref.combined$celltype != 'CM')
+  ref.combined$celltype[kk] = paste0(ref.combined$celltype[kk], '_Ren2020')
+  
+  # Visualization
+  p1 <- DimPlot(ref.combined, reduction = "umap", group.by = "dataset")
+  p2 <- DimPlot(ref.combined, reduction = "umap", group.by = "celltype", label = TRUE,
+                repel = TRUE)
+  p1 + p2 
+  
+  ggsave(paste0(outDir, '/Forte2020_Ren2020_Integration_fastMNN.pdf'), 
+         width = 24, height = 10)
+  
+  
+}
