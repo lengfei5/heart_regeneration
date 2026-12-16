@@ -225,3 +225,35 @@ p1 + p2
 ggsave(filename = paste0(resDir, '/umap_Elad_doubletRM_cleaned_manualAnnot.pdf'), width = 20, height = 8)
 
 saveRDS(aa, file = paste0(RdataDir, 'aa_annotated_no_doublets_Elad.rds'))
+
+##########################################
+# save the count table for Xenium 
+##########################################
+aa = readRDS(paste0(RdataDir, 'aa_annotated_no_doublets_Elad.rds'))
+
+library(Seurat)
+library(DropletUtils)
+
+if (inherits(aa[["RNA"]], "Assay5")) aa <- JoinLayers(aa)
+
+
+counts    <- tryCatch(GetAssayData(aa, assay = "RNA", layer = "counts"),
+                      error = function(e) GetAssayData(aa, assay = "RNA", slot = "counts"))
+cell_type <- aa$subtypes
+
+# (no downsampling)
+
+file_path = "/groups/tanaka/Collaborations/Jingkui-Elad/Xenium/UKYAmexF1_20260504/"
+write10xCounts(path = paste0(file_path, "panel_counts.h5"), x = counts,
+               barcodes = colnames(counts), gene.id = rownames(counts),
+               gene.symbol = rownames(counts), type = "HDF5",
+               version = "3", overwrite = TRUE)
+
+write.csv(data.frame(Barcode = colnames(counts), Annotation = cell_type),
+          paste0(file_path, "annotations.csv"), row.names = FALSE)
+
+zip(paste0(file_path, "xenium_reference.zip"), 
+    c(paste0(file_path, "panel_counts.h5"), paste0(file_path, "annotations.csv")))
+
+#file.info("xenium_reference.zip")$size / 1e9   # ~0.6 GB
+
