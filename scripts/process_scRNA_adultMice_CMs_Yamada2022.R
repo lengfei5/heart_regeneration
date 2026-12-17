@@ -59,7 +59,6 @@ dataDir = "../published_dataset/adult_mice/Yamada_2022/GSE176092_RAW/"
 ########################################################
 file_list = list.files(path = dataDir, all.files = TRUE, full.names = FALSE, no.. = TRUE)
 
-
 samples = gsub('_barcodes.tsv.gz', '', file_list)
 samples = gsub('_features.tsv.gz', '', samples)
 samples = gsub('_matrix.mtx.gz|.tif.gz|_tissue_positions_list.csv.gz', '', samples)
@@ -77,7 +76,8 @@ for(n in 1:length(samples))
   
   exp = Matrix::readMM(paste0(topdir, samples[n], "_matrix.mtx.gz")) #read matrix
   bc = read.csv(paste0(topdir, samples[n], "_barcodes.tsv.gz"), header = F, stringsAsFactors = F)
-  g = read.csv(paste0(topdir, samples[n], "_features.tsv.gz"), header = F, stringsAsFactors = F, sep = '\t')
+  g = read.csv(paste0(topdir, samples[n], "_features.tsv.gz"), header = F, stringsAsFactors = F, 
+               sep = '\t')
   
   ## make unique gene names
   g$name = g$V2
@@ -156,8 +156,12 @@ aa$condition[grep('CM_MI_day14_RZ_2', aa$condition)] = 'MI_day14_RR_2'
 aa[["percent.mt"]] <- PercentageFeatureSet(aa, pattern = "^mt-")
 
 mt.index <- grep(pattern = "^mt-", x = rownames(aa[["RNA"]]), value = FALSE)
-aa_matrix <- aa[["RNA"]][-mt.index, ]
+aa_matrix <- aa@assays$RNA@counts[-mt.index, ]
+
 aa <- CreateSeuratObject(counts = aa_matrix, meta.data = aa@meta.data)
+
+saveRDS(aa, file = paste0(RdataDir, 'seuratObject_matrixMetadata',  version.analysis, '.rds'))
+
 
 aa_list <- SplitObject(aa, split.by = "condition")
 
@@ -190,8 +194,9 @@ saveRDS(combined, file = paste0(RdataDir, 'seuratObject_CCAIntegrated',  version
 # subset the CMs
 ##########################################
 combined = readRDS(file = paste0(RdataDir, 'seuratObject_CCAIntegrated',  version.analysis, '.rds'))
-
-combined <- FindClusters(combined, resolution = 0.2)
+DimPlot(combined, reduction = "umap", pt.size = 1.5)
+#combined <- FindClusters(combined, resolution = 0.2)
+#combined <- FindClusters(combined, resolution = 0.25)
 
 DefaultAssay(combined) <- "RNA"
 
@@ -202,9 +207,15 @@ p2 = FeaturePlot(combined, features= c('Myh6', 'Nppa', 'Nppb', 'Tnni3','Tnnt2', 
 
 p1 + p2
 
+ggsave(paste0(resDir, 'UMAP_clusters_CMmarkers.pdf'), width = 20, height = 8)
 
-ggsave(paste0(resDir, 'UMAP_clusters_CMmarkers.pdf'), 
-       width = 20, height = 8)
+
+combined$celltype = combined$seurat_clusters
+combined$celltype[which(combined$celltype == '0')] = 'CM0'
+combined$celltype[which(combined$celltype == '4')] = 'CM2'
+
+saveRDS(combined, file = paste0(RdataDir, 
+                                'seuratObject_all_CCAIntegrated_scRNAseq_Yamada_20260714.rds'))
 
 
 CM <- subset(combined, idents = c("0", "4"))
@@ -228,9 +239,11 @@ p1 = DimPlot(aa, label = FALSE, repel = TRUE, group.by = 'condition', raster=FAL
 p2 = DimPlot(aa, label = TRUE, repel = TRUE, group.by = 'seurat_clusters', raster=FALSE)
 p3 = FeaturePlot(aa, features = c('Axl'))
 
-(p1 + p2)/p3 
+(p1 + p2)/p3
 
 ggsave(filename = paste0('/groups/tanaka/Collaborations/Jingkui-Elad/Plots4manuscripts/revision_1/', 
                          'adultMice_Yamada2022_CM_Axl.pdf'), 
        width = 12, height = 10)
+
+saveRDS(aa, file = paste0(RdataDir, 'seuratObject_CMs_CCAIntegrated',  version.analysis, '.rds'))
 

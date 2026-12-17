@@ -34,6 +34,8 @@ library(pryr) # monitor the memory usage
 source('functions_scRNAseq.R')
 source('functions_Visium.R')
 
+options(future.globals.maxSize = 80000 * 1024^2)
+
 mem_used()
 
 Normalization = 'lognormal' # ('lognormal or SCT')
@@ -1505,8 +1507,6 @@ if(Test_dataIntegration_fastMNN){
 }
 
 
-
-
 ########################################################
 ########################################################
 # Section VI: test data integration for nonCM in Forte2020 and CM in Yamada2022
@@ -1517,27 +1517,52 @@ Test_dataIntegration = FALSE
 
 if(Test_dataIntegration_fastMNN){
   
-  outDir = paste0(resDir, '/noCM.Forte2020_CM.Ren2020_merged_fastMNN/')
+  outDir = paste0(resDir, '/noCM.Forte2020_Yamada2022_merged/')
   if(!dir.exists(outDir)) dir.create(outDir)
   
-  
   aa = readRDS(file = paste0(RdataDir, 'Forte2020_logNormalize_allgenes_majorCellTypes_subtypes.rds'))
-  cms = readRDS(file =  paste0(RdataDir, 
-                               'Seurat.obj_adultMiceHeart_week0.week2_Ren2020_seuratNormalization_umap_subtypes.rds'))
+  cms = readRDS(file = paste0('../results/scRNAseq_adultMice_CMs_scRNAseq_Yamada_20260714/Rdata/', 
+                              'seuratObject_CMs_CCAIntegrated_scRNAseq_Yamada_20260714.rds'))
   
   aa$dataset = 'Forte2020'
-  cms$dataset = 'Ren2020'
+  cms$dataset = 'Yamada2022'
   #aa$annot.ref = aa$my_annot
   #cms$annot.ref = cms$CellType
   features.common = intersect(rownames(aa), rownames(cms))
   
-  refs.merged = merge(aa, y = cms, add.cell.ids = c("Forte2020", "Ren2020"), project = "adultHeart")
+  refs.merged = merge(aa, y = cms, add.cell.ids = c("Forte2020", "Yamada2022"), 
+                      project = "adultHeart")
   
-  refs.merged$dataset = factor(refs.merged$dataset, levels = c('Forte2020', 'Ren2020'))
+  refs.merged$dataset = factor(refs.merged$dataset, levels = c('Forte2020', 'Yamada2022'))
+  
+  refs.merged <- NormalizeData(refs.merged)
+  refs.merged <- FindVariableFeatures(refs.merged, nfeatures = 3000)
+  refs.merged <- ScaleData(refs.merged)
+  refs.merged <- RunPCA(refs.merged, verbose = TRUE)
+  
+  
+  ## test rpca
+  ref.list <- refs.merged
+  
+  ref.list <- IntegrateLayers(
+    object = ref.list, method = RPCAIntegration,
+    orig.reduction = "pca", new.reduction = 'integrated.rpca',
+    verbose = FALSE)
+  
+  # re-join layers after integration
+  ref.list[["RNA"]] <- JoinLayers(ref.list[["RNA"]])
+  ref.list <- RunUMAP(ref.list,dims = 1:30,reduction = 'integrated.rpca', 
+                      n.neighbors = 50, 
+                      min.dist = 0.1)
+  
+  # Visualization
+  DimPlot(ref.list, reduction = 'umap', group.by=c('dataset','celltype'), label = TRUE)
+  
+  
   
   
   source('functions_dataIntegration.R')
-  ref.combined = IntegrateData_runFastMNN(refs.merged, group.by = 'dataset',
+  ref.combined = IntegrateData_r(refs.merged, group.by = 'dataset',
                                           merge.order = list(1, 2),
                                           correct.all = TRUE)
   
